@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🏠 아파트 매매 실거래가</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Pretendard','Noto Sans KR',sans-serif;background:#0f172a;color:#f1f5f9;padding:20px;min-height:100vh}
+.card{background:#1e293b;border-radius:12px;padding:18px 16px;margin-bottom:16px}
+.sbar{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.sbar label{display:block;font-size:12px;color:#64748b;font-weight:500;margin-bottom:6px}
+.sbar select,.sbar input[type=month]{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:9px 12px;color:#f1f5f9;font-size:13px;width:100%}
+.fr{flex:1 1 200px}.fy{flex:0 0 148px}
+.btn{background:#2563eb;color:#fff;border:none;border-radius:8px;padding:9px 26px;font-size:14px;font-weight:600;cursor:pointer;height:40px}
+.btn:disabled{background:#1e3a5f;cursor:not-allowed}
+.msg{border-radius:8px;padding:12px 16px;font-size:13px;margin-bottom:16px;display:none}
+.msg.err{background:#450a0a;border:1px solid #dc2626;color:#fca5a5}
+.msg.info{background:#0c2340;border:1px solid #3b82f6;color:#93c5fd}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-bottom:16px}
+.scard{background:#1e293b;border-radius:10px;padding:14px 16px;border-left:3px solid var(--c)}
+.scard .ico{font-size:18px;margin-bottom:6px}
+.scard .lbl{font-size:11px;color:#64748b;margin-bottom:4px}
+.scard .val{font-size:15px;font-weight:700}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.ctitle{font-size:14px;font-weight:600;color:#cbd5e1;margin-bottom:10px}
+.lc-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.lc-sel label{font-size:11px;color:#64748b;margin-bottom:4px;display:block}
+.lc-sel select{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 10px;color:#f1f5f9;font-size:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;min-height:28px;align-items:center;margin-bottom:12px}
+.chip{border-radius:20px;padding:4px 10px;font-size:11px;cursor:pointer;transition:.15s;border:1px solid}
+.chip:hover{opacity:.8}
+.chip-hint{color:#475569;font-size:12px}
+.cl-empty{display:none;flex-direction:column;align-items:center;justify-content:center;height:160px;color:#334155;gap:8px}
+.cl-empty span:first-child{font-size:36px}
+.trow{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.trow h3{font-size:14px;font-weight:600;color:#cbd5e1}
+.sinp{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:7px 12px;color:#f1f5f9;font-size:12px;width:220px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:9px 10px;font-size:11px;font-weight:600;color:#64748b;border-bottom:1px solid #334155;white-space:nowrap}
+th.s{cursor:pointer}th.s:hover{color:#94a3b8}th.act{color:#3b82f6}
+td{padding:9px 10px;border-bottom:1px solid #1e3a5f}
+tr:nth-child(even) td{background:#162032}
+.apt-name{cursor:pointer;transition:color .15s}
+.apt-name:hover{color:#60a5fa!important}
+.apt-name.picked{font-weight:700}
+.pgn{display:flex;justify-content:center;gap:8px;margin-top:14px;align-items:center}
+.pbtn{background:#334155;color:#f1f5f9;border:none;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:12px}
+.pbtn:disabled{opacity:.4;cursor:not-allowed}
+#results{display:none}
+canvas{max-height:260px}
+#ct{max-height:520px!important}
+#cl{max-height:320px!important}
+</style>
+</head>
+<body>
+
+<h1 style="font-size:22px;font-weight:700;color:#f8fafc">🏠 아파트 매매 실거래가 대시보드</h1>
+<p style="color:#475569;font-size:13px;margin:4px 0 20px">국토교통부 실거래가 공개시스템</p>
+
+<div class="card sbar">
+  <div class="fr"><label>📍 지역</label>
+    <select id="sreg">
+      <optgroup label="── 서울특별시 ──">
+        <option value="11110">서울 종로구</option><option value="11140">서울 중구</option>
+        <option value="11170">서울 용산구</option><option value="11200">서울 성동구</option>
+        <option value="11215">서울 광진구</option><option value="11230">서울 동대문구</option>
+        <option value="11260">서울 중랑구</option><option value="11290">서울 성북구</option>
+        <option value="11305">서울 강북구</option><option value="11320">서울 도봉구</option>
+        <option value="11350">서울 노원구</option><option value="11380">서울 은평구</option>
+        <option value="11410">서울 서대문구</option><option value="11440">서울 마포구</option>
+        <option value="11470">서울 양천구</option><option value="11500">서울 강서구</option>
+        <option value="11530">서울 구로구</option><option value="11545">서울 금천구</option>
+        <option value="11560">서울 영등포구</option><option value="11590">서울 동작구</option>
+        <option value="11620">서울 관악구</option><option value="11650">서울 서초구</option>
+        <option value="11680">서울 강남구</option><option value="11710">서울 송파구</option>
+        <option value="11740">서울 강동구</option>
+      </optgroup>
+      <optgroup label="── 경기도 ──">
+        <option value="41111">경기 수원시 장안구</option><option value="41113">경기 수원시 권선구</option>
+        <option value="41115">경기 수원시 팔달구</option><option value="41117">경기 수원시 영통구</option>
+        <option value="41131">경기 성남시 수정구</option><option value="41133">경기 성남시 중원구</option>
+        <option value="41135">경기 성남시 분당구</option><option value="41150">경기 의정부시</option>
+        <option value="41171">경기 안양시 만안구</option><option value="41173">경기 안양시 동안구</option>
+        <option value="41190">경기 부천시</option><option value="41210">경기 광명시</option>
+        <option value="41220">경기 평택시</option><option value="41250">경기 동두천시</option>
+        <option value="41271">경기 안산시 상록구</option><option value="41273">경기 안산시 단원구</option>
+        <option value="41281">경기 고양시 덕양구</option><option value="41285">경기 고양시 일산동구</option>
+        <option value="41287">경기 고양시 일산서구</option><option value="41290">경기 과천시</option>
+        <option value="41310">경기 구리시</option><option value="41360">경기 남양주시</option>
+        <option value="41370">경기 오산시</option><option value="41390">경기 시흥시</option>
+        <option value="41410">경기 군포시</option><option value="41430">경기 의왕시</option>
+        <option value="41450">경기 하남시</option>
+        <option value="41461">경기 용인시 처인구</option><option value="41463">경기 용인시 기흥구</option>
+        <option value="41465">경기 용인시 수지구</option>
+        <option value="41480">경기 파주시</option><option value="41500">경기 이천시</option>
+        <option value="41550">경기 안성시</option><option value="41570">경기 김포시</option>
+        <option value="41590">경기 화성시</option><option value="41610">경기 광주시</option>
+        <option value="41630">경기 양주시</option><option value="41650">경기 포천시</option>
+        <option value="41670">경기 여주시</option><option value="41800">경기 연천군</option>
+        <option value="41820">경기 가평군</option><option value="41830">경기 양평군</option>
+      </optgroup>
+      <optgroup label="── 인천광역시 ──">
+        <option value="28110">인천 중구</option><option value="28140">인천 동구</option>
+        <option value="28177">인천 미추홀구</option><option value="28185">인천 연수구</option>
+        <option value="28200">인천 남동구</option><option value="28237">인천 부평구</option>
+        <option value="28245">인천 계양구</option><option value="28260">인천 서구</option>
+        <option value="28710">인천 강화군</option>
+      </optgroup>
+      <optgroup label="── 부산광역시 ──">
+        <option value="26110">부산 중구</option><option value="26140">부산 서구</option>
+        <option value="26170">부산 동구</option><option value="26200">부산 영도구</option>
+        <option value="26230">부산 부산진구</option><option value="26260">부산 동래구</option>
+        <option value="26290">부산 남구</option><option value="26320">부산 북구</option>
+        <option value="26350">부산 해운대구</option><option value="26380">부산 사하구</option>
+        <option value="26410">부산 금정구</option><option value="26440">부산 강서구</option>
+        <option value="26470">부산 연제구</option><option value="26500">부산 수영구</option>
+        <option value="26530">부산 사상구</option>
+      </optgroup>
+      <optgroup label="── 대구광역시 ──">
+        <option value="27110">대구 중구</option><option value="27140">대구 동구</option>
+        <option value="27170">대구 서구</option><option value="27200">대구 남구</option>
+        <option value="27230">대구 북구</option><option value="27260">대구 수성구</option>
+        <option value="27290">대구 달서구</option>
+      </optgroup>
+      <optgroup label="── 대전·광주·울산 ──">
+        <option value="30110">대전 동구</option><option value="30140">대전 중구</option>
+        <option value="30170">대전 서구</option><option value="30200">대전 유성구</option>
+        <option value="30230">대전 대덕구</option>
+        <option value="29110">광주 동구</option><option value="29140">광주 서구</option>
+        <option value="29155">광주 남구</option><option value="29170">광주 북구</option>
+        <option value="29200">광주 광산구</option>
+        <option value="31110">울산 중구</option><option value="31140">울산 남구</option>
+        <option value="31170">울산 동구</option><option value="31200">울산 북구</option>
+      </optgroup>
+    </select>
+  </div>
+  <div class="fy"><label>📅 시작 년월</label>
+    <input type="month" id="sstart" value="2025-01" min="2006-01" max="2026-06">
+  </div>
+  <div class="fy"><label>📅 종료 년월</label>
+    <input type="month" id="send" value="2025-12" min="2006-01" max="2026-06">
+  </div>
+  <button class="btn" id="fbtn" onclick="go()">🔍 조회하기</button>
+</div>
+
+<div class="msg err"  id="merr"></div>
+<div class="msg info" id="minfo"></div>
+
+<div id="results">
+  <div class="sgrid">
+    <div class="scard" style="--c:#3b82f6"><div class="ico">📊</div><div class="lbl">총 거래건수</div><div class="val" id="sc">-</div></div>
+    <div class="scard" style="--c:#8b5cf6"><div class="ico">💰</div><div class="lbl">평균 거래가</div><div class="val" id="sa">-</div></div>
+    <div class="scard" style="--c:#ef4444"><div class="ico">📈</div><div class="lbl">최고 거래가</div><div class="val" id="sm">-</div></div>
+    <div class="scard" style="--c:#10b981"><div class="ico">📉</div><div class="lbl">최저 거래가</div><div class="val" id="sn">-</div></div>
+    <div class="scard" style="--c:#f59e0b"><div class="ico">〰️</div><div class="lbl">중위 거래가</div><div class="val" id="sd">-</div></div>
+  </div>
+
+  <div class="cgrid">
+    <div class="card"><div class="ctitle">가격대별 거래 분포</div><canvas id="cp"></canvas></div>
+    <div class="card"><div class="ctitle">면적별 평균 거래가격</div><canvas id="ca"></canvas></div>
+  </div>
+
+  <!-- TOP 20 -->
+  <div class="card">
+    <div class="ctitle" id="tt">거래 많은 아파트 TOP 20</div>
+    <canvas id="ct"></canvas>
+  </div>
+
+  <!-- 라인차트 (TOP 20 아래) -->
+  <div class="card">
+    <div class="lc-head">
+      <div style="flex:1">
+        <div class="ctitle" id="lt">아파트별 월간 평균 거래가격 추이</div>
+        <div class="chips" id="apt-chips">
+          <span class="chip-hint">↓ 아래 거래 목록에서 아파트명을 클릭하면 추이가 표시됩니다</span>
+        </div>
+      </div>
+      <div class="lc-sel">
+        <label>📐 전용면적 필터</label>
+        <select id="arf" onchange="renderLine()">
+          <option value="">전체 면적</option>
+          <option value="0,40">40㎡이하 (소형)</option>
+          <option value="40,60">40~60㎡</option>
+          <option value="60,85">60~85㎡ (국민평형)</option>
+          <option value="85,102">85~102㎡</option>
+          <option value="102,135">102~135㎡</option>
+          <option value="135,9999">135㎡초과 (대형)</option>
+        </select>
+      </div>
+    </div>
+    <div class="cl-empty" id="cl-empty">
+      <span>📊</span>
+      <span>아래 거래 목록에서 아파트명을 클릭하세요</span>
+    </div>
+    <canvas id="cl"></canvas>
+  </div>
+
+  <!-- 테이블 -->
+  <div class="card">
+    <div class="trow">
+      <h3>상세 거래 목록 <span id="tcnt" style="color:#64748b;font-weight:400"></span>
+        <span style="font-size:11px;color:#475569;font-weight:400;margin-left:8px">아파트명 클릭 → 추이 추가</span>
+      </h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="tarf" onchange="applyTableFilter()" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:7px 10px;color:#f1f5f9;font-size:12px">
+          <option value="">📐 전체 면적</option>
+          <option value="0,40">40㎡이하 (소형)</option>
+          <option value="40,60">40~60㎡</option>
+          <option value="60,85">60~85㎡ (국민평형)</option>
+          <option value="85,102">85~102㎡</option>
+          <option value="102,135">102~135㎡</option>
+          <option value="135,9999">135㎡초과 (대형)</option>
+        </select>
+        <input class="sinp" id="sq" type="text" placeholder="🔍 아파트명·법정동 검색" oninput="applyTableFilter()">
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="main-tbl">
+        <thead><tr>
+          <th>아파트 <span style="font-weight:400;color:#475569">(클릭)</span></th>
+          <th>법정동</th>
+          <th class="s act" id="h0" onclick="doSort('거래금액')"  style="text-align:right">거래금액 ↓</th>
+          <th class="s"     id="h1" onclick="doSort('전용면적')"  style="text-align:right">전용면적</th>
+          <th class="s"     id="h2" onclick="doSort('층')"        style="text-align:right">층</th>
+          <th class="s"     id="h3" onclick="doSort('건축년도')"  style="text-align:right">건축년도</th>
+          <th class="s"     id="h4" onclick="doSort('ym')">거래년월</th>
+          <th>거래유형</th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="pgn" id="pgn"></div>
+  </div>
+</div>
+
+<script>
+let AD=[],FD=[],MONTHS=[],selApts=new Set(),aptColorMap={},colorIdx=0,
+    SF='거래금액',SD='desc',CP=1;
+const PS=15,CH={};
+const CL=['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899','#6366f1','#a855f7'];
+
+const fs=v=>!v?'-':v>=10000?`${(v/10000).toFixed(1)}억`:`${v.toLocaleString()}만`;
+const ff=v=>{if(!v)return'-';const e=Math.floor(v/10000),m=v%10000;return e>0&&m>0?`${e}억 ${m.toLocaleString()}만원`:e>0?`${e}억원`:`${m.toLocaleString()}만원`;};
+const fym=v=>v?`${v.slice(0,4)}.${v.slice(4)}`:'';
+
+function getMonths(s,e){const ms=[];let[y,m]=s.split('-').map(Number);const[ey,em]=e.split('-').map(Number);while(y<ey||(y===ey&&m<=em)){ms.push(`${y}${String(m).padStart(2,'0')}`);if(++m>12){m=1;y++;}}return ms;}
+
+async function fetchMonth(reg,ym){
+  const r=await fetch(`/api?region=${reg}&ym=${ym}`);
+  if(!r.ok)return[];
+  const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
+  const rc=xml.querySelector('resultCode')?.textContent?.trim()??'';
+  if(rc&&!['00','000','03','030'].includes(rc))return[];
+  const g=(el,t)=>el.querySelector(t)?.textContent?.trim()||'';
+  return Array.from(xml.querySelectorAll('item')).map(el=>({
+    아파트:g(el,'aptNm'), 거래금액:parseInt(g(el,'dealAmount').replace(/,/g,'')||'0'),
+    전용면적:parseFloat(g(el,'excluUseAr')||'0'), 층:parseInt(g(el,'floor')||'0'),
+    법정동:g(el,'umdNm'), 건축년도:parseInt(g(el,'buildYear')||'0'),
+    월:g(el,'dealMonth'), 일:g(el,'dealDay'), 거래유형:g(el,'dealingGbn'), ym,
+  }));
+}
+
+async function go(){
+  const reg=document.getElementById('sreg').value;
+  const s=document.getElementById('sstart').value;
+  const e=document.getElementById('send').value;
+  const btn=document.getElementById('fbtn');
+  hideMsg();
+  if(s>e){showErr('종료 년월이 시작 년월보다 이릅니다.');return;}
+  MONTHS=getMonths(s,e);
+  if(MONTHS.length>12){showErr('최대 12개월까지 조회 가능합니다.');return;}
+  btn.disabled=true; btn.textContent=`⏳ ${MONTHS.length}개월 조회 중…`;
+  selApts.clear(); aptColorMap={}; colorIdx=0;
+  const tarf=document.getElementById('tarf');if(tarf)tarf.value='';
+  const sq=document.getElementById('sq');if(sq)sq.value='';
+  try{
+    AD=(await Promise.all(MONTHS.map(ym=>fetchMonth(reg,ym)))).flat().filter(d=>d.거래금액>0);
+    if(!AD.length){showInfo('해당 기간·지역 거래 데이터가 없습니다.');document.getElementById('results').style.display='none';return;}
+    renderAll();
+    document.getElementById('results').style.display='block';
+    const nm=document.getElementById('sreg').options[document.getElementById('sreg').selectedIndex].text;
+    document.getElementById('tt').textContent=`거래 많은 아파트 TOP 20 — ${nm} ${s}~${e}`;
+    document.getElementById('lt').textContent=`아파트별 월간 평균 거래가격 추이 — ${nm} ${s}~${e}`;
+  }catch(ex){showErr(ex.message);}
+  finally{btn.disabled=false;btn.textContent='🔍 조회하기';}
+}
+
+function renderAll(){renderSummary();renderPriceChart();renderAreaChart();renderTopChart();renderLine();FD=[...AD];sortD();CP=1;renderTable();}
+
+function renderSummary(){
+  const pr=AD.map(d=>d.거래금액);if(!pr.length)return;
+  const s=[...pr].sort((a,b)=>a-b);
+  document.getElementById('sc').textContent=pr.length.toLocaleString()+'건';
+  document.getElementById('sa').textContent=ff(Math.round(pr.reduce((a,b)=>a+b,0)/pr.length));
+  document.getElementById('sm').textContent=ff(Math.max(...pr));
+  document.getElementById('sn').textContent=ff(Math.min(...pr));
+  document.getElementById('sd').textContent=ff(s[Math.floor(s.length/2)]);
+}
+
+function renderLine(){
+  const canvas=document.getElementById('cl'),empty=document.getElementById('cl-empty');
+  if(selApts.size===0){if(CH['cl']){CH['cl'].destroy();delete CH['cl'];}canvas.style.display='none';empty.style.display='flex';return;}
+  canvas.style.display='block';empty.style.display='none';
+  const av=document.getElementById('arf').value;
+  let data=AD;
+  if(av){const[mn,mx]=av.split(',').map(Number);data=AD.filter(d=>d.전용면적>mn&&d.전용면적<=mx);}
+  const labels=MONTHS.map(fym);
+  const datasets=[...selApts].map(apt=>{
+    const c=aptColorMap[apt],ad=data.filter(d=>d.아파트===apt);
+    return{label:apt,data:MONTHS.map(m=>{const it=ad.filter(d=>d.ym===m&&d.거래금액>0);return it.length?Math.round(it.reduce((s,d)=>s+d.거래금액,0)/it.length):null;}),
+      borderColor:c,backgroundColor:c+'22',borderWidth:2,pointRadius:4,pointHoverRadius:7,tension:0.3,spanGaps:true,fill:false};
+  });
+  mk('cl','line',{labels,datasets},{
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:true,labels:{color:'#94a3b8',font:{size:11},boxWidth:12,padding:10}},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${ff(c.parsed.y)}`}}},
+    scales:{x:{ticks:{color:'#64748b',font:{size:11}},grid:{color:'#1e3a5f'}},
+      y:{ticks:{color:'#64748b',font:{size:10},callback:v=>fs(v)},grid:{color:'#334155'}}},
+  });
+}
+
+function renderPriceChart(){
+  const pr=AD.map(d=>d.거래금액).filter(p=>p>0);if(!pr.length)return;
+  const mx=Math.max(...pr),step=mx>100000?20000:mx>50000?10000:5000,bk={};
+  pr.forEach(p=>{const b=Math.floor(p/step)*step;bk[b]=(bk[b]||0)+1;});
+  const pe=Object.entries(bk).sort((a,b)=>+a[0]-+b[0]).slice(0,15);
+  mk('cp','bar',{labels:pe.map(([k])=>fs(+k)+'~'),datasets:[{data:pe.map(([,v])=>v),backgroundColor:pe.map((_,i)=>CL[i%CL.length]),borderRadius:4}]},
+    {plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+'건'}}},
+     scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#64748b'},grid:{color:'#334155'}}}});
+}
+
+function renderAreaChart(){
+  const ab={'40㎡이하':{t:0,n:0},'40~60㎡':{t:0,n:0},'60~85㎡':{t:0,n:0},'85~102㎡':{t:0,n:0},'102~135㎡':{t:0,n:0},'135㎡초과':{t:0,n:0}};
+  AD.forEach(({전용면적:a,거래금액:p})=>{if(!p)return;const k=a<=40?'40㎡이하':a<=60?'40~60㎡':a<=85?'60~85㎡':a<=102?'85~102㎡':a<=135?'102~135㎡':'135㎡초과';ab[k].t+=p;ab[k].n++;});
+  const ae=Object.entries(ab).filter(([,v])=>v.n>0);
+  mk('ca','bar',{labels:ae.map(([k])=>k),datasets:[{data:ae.map(([,v])=>Math.round(v.t/v.n)),backgroundColor:'#8b5cf6',borderRadius:4}]},
+    {plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>ff(c.parsed.y)}}},
+     scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#64748b',font:{size:10},callback:v=>fs(v)},grid:{color:'#334155'}}}});
+}
+
+function renderTopChart(){
+  const m={};AD.forEach(({아파트:nm,거래금액:p})=>{if(!nm)return;m[nm]=m[nm]||{n:0,t:0};m[nm].n++;m[nm].t+=p;});
+  const top=Object.entries(m).sort((a,b)=>b[1].n-a[1].n).slice(0,20);
+  mk('ct','bar',{labels:top.map(([k])=>k),datasets:[{data:top.map(([,v])=>v.n),backgroundColor:top.map((_,i)=>CL[i%CL.length]),borderRadius:4}]},
+    {indexAxis:'y',maintainAspectRatio:false,
+     plugins:{legend:{display:false},tooltip:{callbacks:{label(c){const[,v]=top[c.dataIndex];return `${c.parsed.x}건 (평균 ${ff(Math.round(v.t/v.n))})`;} }}},
+     scales:{x:{ticks:{color:'#64748b'},grid:{color:'#334155'}},y:{ticks:{color:'#94a3b8',font:{size:11}},grid:{display:false}}}});
+}
+
+function mk(id,type,data,options){if(CH[id])CH[id].destroy();CH[id]=new Chart(document.getElementById(id).getContext('2d'),{type,data,options});}
+
+// 테이블 아파트 클릭
+document.addEventListener('click',function(e){
+  const cell=e.target.closest('.apt-name');
+  if(!cell)return;
+  const apt=cell.dataset.apt;
+  if(selApts.has(apt)){selApts.delete(apt);}
+  else{aptColorMap[apt]=aptColorMap[apt]||CL[colorIdx++%CL.length];selApts.add(apt);}
+  renderAptChips();renderLine();renderTable();
+});
+
+function renderAptChips(){
+  const wrap=document.getElementById('apt-chips');
+  wrap.innerHTML='';
+  if(selApts.size===0){wrap.innerHTML='<span class="chip-hint">↓ 아래 거래 목록에서 아파트명을 클릭하면 추이가 표시됩니다</span>';return;}
+  [...selApts].forEach(apt=>{
+    const c=aptColorMap[apt],el=document.createElement('span');
+    el.className='chip';el.style.cssText=`background:${c}22;border-color:${c};color:#f1f5f9`;
+    el.textContent=apt+' ×';el.title='클릭하여 제거';
+    el.addEventListener('click',()=>{selApts.delete(apt);renderAptChips();renderLine();renderTable();});
+    wrap.appendChild(el);
+  });
+  const clr=document.createElement('span');
+  clr.className='chip';clr.textContent='전체 해제';
+  clr.style.cssText='border-color:#ef4444;color:#ef4444;background:transparent';
+  clr.addEventListener('click',()=>{selApts.clear();colorIdx=0;renderAptChips();renderLine();renderTable();});
+  wrap.appendChild(clr);
+}
+
+// 정렬
+function doSort(f){
+  if(SF===f)SD=SD==='asc'?'desc':'asc';else{SF=f;SD='desc';}
+  const hm={거래금액:'h0',전용면적:'h1',층:'h2',건축년도:'h3',ym:'h4'};
+  const lb={거래금액:'거래금액',전용면적:'전용면적',층:'층',건축년도:'건축년도',ym:'거래년월'};
+  Object.entries(hm).forEach(([k,hid])=>{
+    const th=document.getElementById(hid);if(!th)return;
+    th.className='s'+(k===SF?' act':'');
+    if(['거래금액','전용면적','층'].includes(k))th.style.textAlign='right';
+    th.textContent=lb[k]+(k===SF?(SD==='asc'?' ↑':' ↓'):'');
+  });
+  sortD();CP=1;renderTable();
+}
+function sortD(){FD.sort((a,b)=>{const av=a[SF],bv=b[SF];const c=typeof av==='number'?av-bv:String(av).localeCompare(String(bv));return SD==='asc'?c:-c;});}
+function applyTableFilter(){
+  const q=document.getElementById('sq').value.toLowerCase();
+  const av=document.getElementById('tarf').value;
+  let res=[...AD];
+  if(q) res=res.filter(d=>d.아파트.includes(q)||d.법정동.includes(q));
+  if(av){const[mn,mx]=av.split(',').map(Number);res=res.filter(d=>d.전용면적>mn&&d.전용면적<=mx);}
+  FD=res;sortD();CP=1;renderTable();
+}
+function doSearch(){applyTableFilter();}
+
+function renderTable(){
+  const tot=FD.length;document.getElementById('tcnt').textContent=`(${tot.toLocaleString()}건)`;
+  const tp=Math.ceil(tot/PS)||1;if(CP>tp)CP=tp;
+  document.getElementById('tb').innerHTML=FD.slice((CP-1)*PS,CP*PS).map(r=>{
+    const picked=selApts.has(r.아파트),c=picked?aptColorMap[r.아파트]:'';
+    return`<tr>
+      <td class="apt-name${picked?' picked':''}" data-apt="${r.아파트.replace(/"/g,'&quot;')}"
+        title="${picked?'클릭하여 제거':'클릭하여 추이 추가'}"
+        style="${picked?`color:${c}!important`:'color:#e2e8f0'};font-weight:${picked?700:500}"
+      >${picked?`<span style="margin-right:3px">✓</span>`:''}${r.아파트}</td>
+      <td style="color:#64748b">${r.법정동}</td>
+      <td style="text-align:right;color:#fbbf24;font-weight:700">${ff(r.거래금액)}</td>
+      <td style="text-align:right;color:#94a3b8">${r.전용면적}㎡</td>
+      <td style="text-align:right;color:#94a3b8">${r.층}F</td>
+      <td style="text-align:right;color:#94a3b8">${r.건축년도}</td>
+      <td style="color:#64748b">${fym(r.ym)}</td>
+      <td style="color:${r.거래유형==='중개거래'?'#10b981':'#94a3b8'}">${r.거래유형||'—'}</td>
+    </tr>`;
+  }).join('');
+  const pgn=document.getElementById('pgn');
+  if(tp<=1){pgn.innerHTML='';return;}
+  pgn.innerHTML=`<button class="pbtn" onclick="goP(${CP-1})" ${CP===1?'disabled':''}>← 이전</button><span style="color:#64748b;font-size:12px;line-height:30px">${CP}/${tp}</span><button class="pbtn" onclick="goP(${CP+1})" ${CP===tp?'disabled':''}>다음 →</button>`;
+}
+function goP(p){CP=p;renderTable();}
+
+function showErr(m){const e=document.getElementById('merr');e.textContent='⚠️ '+m;e.style.display='block';}
+function showInfo(m){const e=document.getElementById('minfo');e.innerHTML='ℹ️ '+m;e.style.display='block';}
+function hideMsg(){document.getElementById('merr').style.display='none';document.getElementById('minfo').style.display='none';}
+</script>
+</body>
+</html>
